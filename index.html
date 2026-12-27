@@ -13,6 +13,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1F6FEB">
 <link rel="icon" href="assets/icon.ico">
+<link rel="canonical" href="https://spctrl1.github.io/SSA-Chance-Calculator/">
 <style>
 :root {
   color-scheme: light;
@@ -179,9 +180,10 @@ footer span { display: inline-block; margin: 0 7px; }
 
   <footer>
     made by spectral (spctrl - discord&nbsp; 45LEGEND_X - Roblox)<br>
-    <span>Check out other tools here: <a href="https://github.com/spctrl1">github.com/spctrl1</a></span>
-    <span>Discord: <a href="https://discord.gg/5pfySdjecR">discord.gg/5pfySdjecR</a></span>
-    <span>Offline version: <a href="https://github.com/spctrl1/SSA-Chance-Calculator/releases/latest">download</a></span>
+    <span>Check out other tools here: <a href="https://github.com/spctrl1" data-goatcounter-click="click-github" data-goatcounter-title="Clicked GitHub">github.com/spctrl1</a></span>
+    <span>Discord: <a href="https://discord.gg/5pfySdjecR" data-goatcounter-click="click-discord" data-goatcounter-title="Clicked Discord">discord.gg/5pfySdjecR</a></span>
+    <span>Offline version: <a href="https://github.com/spctrl1/SSA-Chance-Calculator/releases/latest" data-goatcounter-click="click-download" data-goatcounter-title="Clicked download">download</a></span><br>
+    Anonymous usage stats, no cookies
   </footer>
 </div>
 <button id="peek" hidden></button>
@@ -413,6 +415,7 @@ function setGifted(count) {
 // ---------------------------------------------------------------- results
 
 function recalculate() {
+  trackSoon();
   const chosen = rows.filter(row => row.on), double = $("double").checked;
   $("statCount").textContent = `${chosen.length} of ${MAX_STATS} picked`;
   $("passiveCount").textContent = `${picked.length} of ${MAX_PASSIVES} picked`;
@@ -483,6 +486,28 @@ function showPlanner() {
   else answer("odds", `${percent(chanceAfterRolls(perRoll, rolls))} chance (${plural(rolls)})`);
 }
 
+// ---------------------------------------------------------------- anonymous stats
+
+// Counts that a result was shown and which passives were picked, once each per visit and
+// only after 2 seconds without changes. If the tracker is blocked, nothing happens.
+const counted = new Set();
+let trackTimer;
+
+function trackSoon() {
+  clearTimeout(trackTimer);
+  trackTimer = setTimeout(() => {
+    if (perRoll === null) return;
+    countOnce("calculated", "Calculated an SSA");
+    for (const name of picked) countOnce("passive-" + name.toLowerCase().replace(" ", "-"), "Passive: " + name);
+  }, 2000);
+}
+
+function countOnce(path, title) {
+  if (counted.has(path) || !window.goatcounter || !window.goatcounter.count) return;
+  counted.add(path);
+  try { window.goatcounter.count({ path, title, event: true }); } catch { /* stats must never break the page */ }
+}
+
 // ---------------------------------------------------------------- controls
 
 function plannerBox(id, pattern, lowest) {
@@ -524,5 +549,6 @@ if ("IntersectionObserver" in window) {
   new IntersectionObserver(([entry]) => { $("peek").hidden = entry.isIntersecting; }, { threshold: 0.3 }).observe($("result"));
 }
 </script>
+<script data-goatcounter="https://spectral.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
