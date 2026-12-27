@@ -4,6 +4,12 @@ Find out how rare your Supreme Star Amulet is, and how much honey you need to ro
 
 [![Download](https://img.shields.io/github/v/release/spctrl1/SSA-Chance-Calculator?label=Download&style=for-the-badge)](https://github.com/spctrl1/SSA-Chance-Calculator/releases/latest)
 
+## Use it in your browser
+
+**[Open the SSA Rarity Calculator](https://spctrl1.github.io/SSA-Chance-Calculator/)**
+
+Nothing to download, and it works on phones too.
+
 ## Download
 
 **AHK version (recommended)**

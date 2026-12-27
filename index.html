@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSA Rarity Calculator</title>
+<meta name="description" content="See how rare your Supreme Star Amulet is, and how much honey you need to roll one like it or better.">
+<meta property="og:title" content="SSA Rarity Calculator">
+<meta property="og:description" content="See how rare your Supreme Star Amulet is, and how much honey you need to roll one like it or better.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://spctrl1.github.io/SSA-Chance-Calculator/">
+<meta property="og:image" content="https://spctrl1.github.io/SSA-Chance-Calculator/images/exe.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1F6FEB">
+<link rel="icon" href="assets/icon.ico">
+<style>
+:root {
+  color-scheme: light;
+  --page: #EEF4FB; --card: #FFF; --line: #D6E2F0; --ink: #16263B; --muted: #52657C; --faint: #A9B8C9;
+  --blue: #1F6FEB; --blue-dark: #1757BD; --soft: #E4EFFE; --pick: #B5D2FC; --amber: #B45309;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.4 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 16px 18px; }
+h1 { font-size: 24px; margin: 0; flex: 1 1 auto; }
+h2 { font-size: 16px; margin: 0; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.muted { color: var(--muted); font-size: 13px; }
+
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-bottom: 14px; }
+.group { display: flex; align-items: center; gap: 8px; }
+.button { min-height: 36px; padding: 0 14px; background: var(--card); color: var(--blue); border: 1px solid var(--line); border-radius: 8px; }
+.button:hover:enabled { background: var(--soft); }
+.button:disabled { color: var(--faint); cursor: default; }
+.step { width: 36px; padding: 0; font-size: 18px; font-weight: 700; }
+#gifted { min-width: 34px; text-align: center; font-size: 17px; font-weight: 700; }
+.segment { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); }
+.segment label { position: relative; display: flex; align-items: center; min-height: 34px; padding: 0 12px; font-size: 14px; cursor: pointer; }
+.segment input { position: absolute; opacity: 0; }
+.segment label:has(:checked) { background: var(--pick); }
+.segment label:has(:focus-visible) { outline: 2px solid var(--blue); outline-offset: -2px; }
+
+main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.column { display: grid; gap: 14px; min-width: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+.head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+
+.stat { display: grid; grid-template-columns: 180px minmax(60px, 1fr) 96px 82px; align-items: center; gap: 12px; min-height: 40px; }
+.stat .name { display: flex; align-items: center; gap: 9px; min-height: 36px; cursor: pointer; }
+.stat .name input { width: 19px; height: 19px; margin: 0; accent-color: var(--blue); flex: none; }
+.stat.blocked .name { color: var(--muted); opacity: .6; cursor: default; }
+.value { display: flex; align-items: center; gap: 4px; color: var(--muted); }
+.value i { font-style: normal; width: 13px; text-align: center; }
+.box { width: 62px; height: 34px; padding: 0 4px; text-align: center; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; }
+.stat .box { border-color: var(--line); background: var(--page); }
+.stat.on .box { border-color: var(--blue); background: var(--card); }
+.stat.on .box.unfinished { border-color: var(--amber); }
+
+.slider { --fill: 0%; --colour: var(--faint); -webkit-appearance: none; appearance: none; width: 100%; height: 28px; margin: 0; background: transparent; cursor: pointer; }
+.stat.on .slider { --colour: var(--blue); }
+.slider:disabled { cursor: default; }
+.slider::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(to right, var(--colour) var(--fill), var(--line) var(--fill)); }
+.slider::-moz-range-track { height: 5px; border-radius: 3px; background: linear-gradient(to right, var(--colour) var(--fill), var(--line) var(--fill)); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6.5px; border-radius: 50%; background: var(--colour); }
+.slider::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: var(--colour); }
+
+#passives { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.passive { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 7px 2px; font-size: 12px; background: var(--card); border: 2px solid var(--line); border-radius: 9px; }
+.passive img { width: 48px; height: 48px; }
+.passive:hover:enabled { background: var(--soft); }
+.passive[aria-pressed=true] { background: var(--soft); border-color: var(--blue); }
+.passive:disabled { color: var(--muted); cursor: default; opacity: .45; }
+
+#headline { font-size: clamp(26px, 3.4vw, 36px); line-height: 1.2; font-weight: 700; color: var(--blue); overflow-wrap: anywhere; }
+#headline.empty { color: var(--muted); }
+#summary { min-height: 42px; margin: 4px 0 10px; color: var(--muted); font-size: 14px; white-space: pre-line; }
+.parts { min-height: 192px; background: var(--page); border-radius: 8px; }      /* room for 7 rows, so nothing jumps */
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+td, th { padding: 4px 10px; text-align: right; font-weight: 400; }
+th { text-align: left; }
+tr:first-child > * { padding-top: 8px; } tr:last-child > * { padding-bottom: 8px; }
+td:nth-child(2) { color: var(--muted); } td { white-space: nowrap; }
+
+.line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.quick { display: flex; gap: 5px; margin-left: auto; }
+.quick button { min-height: 32px; padding: 0 9px; font-size: 13px; background: var(--soft); color: var(--blue-dark); border: 0; border-radius: 7px; }
+.quick button:hover { background: var(--pick); }
+.answer { margin: 8px 0 2px; min-height: 22px; font-size: 16px; font-weight: 700; }
+.answer.empty { color: var(--muted); font-weight: 400; } .answer.problem { color: var(--amber); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
+#target { width: 66px; } #honey { width: 110px; }
+
+footer { margin-top: 16px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.7; }
+footer a { color: var(--blue-dark); }
+footer span { display: inline-block; margin: 0 7px; }
+#peek { display: none; }
+
+@media (max-width: 860px) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  .box { font-size: 16px; }            /* stops iPhones zooming in on tap */
+  h1 { flex-basis: 100%; }
+  .parts { min-height: 0; }
+  #peek { position: fixed; inset: auto 0 0 0; display: block; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border: 0; background: var(--blue-dark); color: #FFF; font-size: 17px; font-weight: 700; text-align: center; }
+  #peek[hidden] { display: none; }
+}
+@media (max-width: 560px) {
+  .wrap { padding: 14px 12px 60px; }
+  header { gap: 10px 14px; }
+  .stat { grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 5px 0; border-top: 1px solid var(--line); }
+  .stat:first-child { border-top: 0; }
+  .stat .slider { grid-column: 1; grid-row: 2; }
+  .stat .range { grid-column: 2; grid-row: 2; text-align: center; }
+  #passives { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .quick { margin-left: 0; flex-basis: 100%; }
+  .quick button { flex: 1; min-height: 36px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>SSA Rarity Calculator</h1>
+    <div class="group">
+      <span class="muted">Gifted bee types discovered</span>
+      <button class="button step" id="less" aria-label="Fewer gifted bee types">&minus;</button>
+      <output id="gifted">46</output>
+      <button class="button step" id="more" aria-label="More gifted bee types">+</button>
+    </div>
+    <div class="group">
+      <div class="segment" role="radiogroup" aria-label="Roll type">
+        <label><input type="radio" name="roll" id="double" checked>500B (two passives)</label>
+        <label><input type="radio" name="roll" id="normal">10B (normal)</label>
+      </div>
+      <button class="button" id="reset">Reset</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="column">
+      <section class="card">
+        <div class="head"><h2>Stats</h2><span class="muted" id="statCount"></span></div>
+        <div id="stats"></div>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Passives</h2><span class="muted" id="passiveCount"></span></div>
+        <div id="passives"></div>
+      </section>
+    </div>
+    <div class="column">
+      <section class="card" id="result">
+        <div class="head"><h2>How rare is it?</h2></div>
+        <div id="headline" aria-live="polite"></div>
+        <div id="summary"></div>
+        <div class="parts"><table><tbody id="parts"></tbody></table></div>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Honey planner</h2></div>
+        <div class="line">
+          <label for="target">I want a</label>
+          <input class="box" id="target" inputmode="decimal" autocomplete="off">
+          <span>% chance</span>
+          <span class="quick"><button>50%</button><button>63.2%</button><button>90%</button><button>99%</button></span>
+        </div>
+        <div class="answer" id="need"></div>
+        <div class="muted">63.2% is the default because it's your chance after the average number of rolls. You can still be luckier or unluckier than that.</div>
+        <hr>
+        <div class="line">
+          <label for="honey">I have</label>
+          <input class="box" id="honey" inputmode="decimal" autocomplete="off">
+          <span>quadrillion honey</span>
+          <span class="muted" style="margin-left:auto">400T = 0.4</span>
+        </div>
+        <div class="answer" id="odds"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    made by spectral (spctrl - discord&nbsp; 45LEGEND_X - Roblox)<br>
+    <span>Check out other tools here: <a href="https://github.com/spctrl1">github.com/spctrl1</a></span>
+    <span>Discord: <a href="https://discord.gg/5pfySdjecR">discord.gg/5pfySdjecR</a></span>
+    <span>Offline version: <a href="https://github.com/spctrl1/SSA-Chance-Calculator/releases/latest">download</a></span>
+  </footer>
+</div>
+<button id="peek" hidden></button>
+
+<script>
+"use strict";
+/* "SSA or better" = the same stats with every value equal or higher, and the same passives.
+   How a stat value is rolled (matches the wiki tables and about 19,000 recorded rolls):
+     quality q = gifted bee types / 50
+     x = q + (U - q) * V            U, V random between 0 and 1
+     value = min + x * (max - min), rounded to the nearest step */
+
+// ---------------------------------------------------------------- game data
+
+// [lowest, highest]. Convert Rate is in hundredths: 105 = x1.05
+const STATS = {
+  "Pollen": [5, 20], "White Pollen": [15, 70], "Red Pollen": [15, 70], "Blue Pollen": [15, 70],
+  "Bee Gather Pollen": [15, 70], "Instant Conversion": [3, 12], "Convert Rate": [105, 125],
+  "Bee Ability Rate": [1, 7], "Critical Chance": [1, 7],
+};
+const PASSIVES = ["Guiding Star", "Star Shower", "Pop Star", "Gummy Star", "Scorching Star", "Star Saw"];
+const MAX_STATS = 5, MAX_PASSIVES = 2;
+const COST_NORMAL = 1e10, COST_DOUBLE = 5e11;
+const MIN_GIFTED = 40, MAX_GIFTED = 50, DEFAULT_GIFTED = 46;
+const DEFAULT_TARGET = "63.2", DEFAULT_HONEY = "1";
+
+// ---------------------------------------------------------------- maths
+
+function chanceAtLeast(stat, value, gifted) {
+  const [low, high] = STATS[stat], q = Math.min(gifted / 50, 1);
+  const x = (value - 0.5 - low) / (high - low);
+  if (x <= 0) return 1;
+  if (x < q) return 1 - x - (q - x) * Math.log((q - x) / q);
+  if (x === q) return 1 - q;
+  const above = x - q, width = 1 - q;
+  return width - above - above * Math.log(width / above);
+}
+
+// Chance that the amulet's 5 stats (out of 9) include these ones
+function chanceOfStats(count) {
+  let chance = 1;
+  for (let i = 0; i < count; i++) chance *= (MAX_STATS - i) / (Object.keys(STATS).length - i);
+  return chance;
+}
+
+// 6 passives, 15 pairs, 1 in 50 chance of a second passive on a 10B roll
+function chanceOfPassives(count, double) {
+  if (count === 0) return 1;
+  if (count === 1) return double ? 2 / 6 : (49 / 50) * (1 / 6) + (1 / 50) * (2 / 6);
+  return double ? 1 / 15 : (1 / 50) * (1 / 15);
+}
+
+function rollsForChance(p, target) {
+  return p >= 1 ? 1 : Math.max(1, Math.ceil(Math.log1p(-target) / Math.log1p(-p) - 1e-9));
+}
+
+function chanceAfterRolls(p, rolls) {
+  return p >= 1 ? 1 : Math.min(-Math.expm1(rolls * Math.log1p(-p)), 0.99999);   // never promise 100%
+}
+
+// ---------------------------------------------------------------- text
+
+const BIG_NAMES = [[1e33, "decillion"], [1e30, "nonillion"], [1e27, "octillion"], [1e24, "septillion"],
+  [1e21, "sextillion"], [1e18, "quintillion"], [1e15, "quadrillion"], [1e12, "trillion"], [1e9, "billion"]];
+
+const commas = text => text.replace(/^\d+/, whole => whole.replace(/\B(?=(\d{3})+$)/g, ","));
+
+function big(n) {
+  for (const [size, name] of BIG_NAMES) if (n >= size) return commas((n / size).toFixed(2)) + " " + name;
+  return commas(n.toFixed(0));
+}
+
+const oneIn = p => "1 in " + (1 / p >= 100 ? big(1 / p) : String(Number((1 / p).toPrecision(3))));
+
+function percent(p) {
+  const value = p * 100;
+  if (value <= 0) return "0%";
+  if (value < 0.000001) return "under 0.000001%";
+  if (value > 99.99 && value < 100) return "over 99.99%";
+  const text = value.toFixed(value >= 1 ? 2 : 2 - Math.floor(Math.log10(value)));
+  return text.replace(/\.?0+$/, "") + "%";
+}
+
+const isRate = stat => stat === "Convert Rate";
+const numberText = (stat, value) => isRate(stat) ? (value / 100).toFixed(2) : String(value);
+const valueText = (stat, value) => isRate(stat) ? "x" + numberText(stat, value) : `+${value}%`;
+const plural = rolls => `${big(rolls)} roll${rolls === 1 ? "" : "s"}`;
+
+// A whole typed number, or NaN
+const readNumber = text => /^(\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN;
+
+// The typed value, or null while it is not (yet) one the stat can have
+function readStat(stat, text) {
+  const [low, high] = STATS[stat], value = Math.round(readNumber(text) * (isRate(stat) ? 100 : 1));
+  return value >= low && value <= high ? value : null;
+}
+
+function canBecomeStat(stat, text) {
+  for (let v = STATS[stat][0]; v <= STATS[stat][1]; v++) if (numberText(stat, v).startsWith(text)) return true;
+  return false;
+}
+
+// ---------------------------------------------------------------- page
+
+const $ = id => document.getElementById(id);
+let gifted = DEFAULT_GIFTED, picked = [], perRoll = null;
+
+function make(tag, props = {}, ...children) {
+  const element = Object.assign(document.createElement(tag), props);
+  element.append(...children);
+  return element;
+}
+
+// Undoes keys that can't lead to an allowed number. Deleting is always fine.
+function guard(box, allowed, changed) {
+  let last = box.value;
+  box.addEventListener("focus", () => box.select());
+  box.addEventListener("beforeinput", () => { last = box.value; });
+  box.addEventListener("input", event => {
+    const text = box.value.replace(",", ".");
+    const deleting = (event.inputType || "").startsWith("delete");
+    const next = deleting || allowed(text) ? text : last;
+    if (next !== box.value) box.value = next;
+    last = next;
+    changed();
+  });
+  box.addEventListener("keydown", event => { if (event.key === "Enter") box.blur(); });
+}
+
+const rows = Object.entries(STATS).map(([stat, [low, high]]) => {
+  const row = { stat, low, high, value: low, on: false };
+  row.tick = make("input", { type: "checkbox" });
+  row.slider = make("input", { type: "range", className: "slider", min: low, max: high, step: 1, value: low, tabIndex: -1 });
+  row.slider.setAttribute("aria-label", stat + " slider");
+  row.box = make("input", { className: "box", inputMode: "decimal", autocomplete: "off", readOnly: true, tabIndex: -1 });
+  row.box.setAttribute("aria-label", stat + " value");
+  row.element = make("div", { className: "stat" },
+    make("label", { className: "name" }, row.tick, stat), row.slider,
+    make("div", { className: "value" }, make("i", { textContent: isRate(stat) ? "x" : "+" }), row.box,
+      make("i", { textContent: isRate(stat) ? "" : "%" })),
+    make("span", { className: "muted range", textContent: `${numberText(stat, low)} to ${numberText(stat, high)}` }));
+  $("stats").append(row.element);
+
+  row.tick.addEventListener("change", () => { switchRow(row, row.tick.checked); if (row.on) row.box.focus(); });
+  row.slider.addEventListener("input", () => {
+    const value = Number(row.slider.value);
+    if (!row.on) switchRow(row, true);
+    setValue(row, value);
+  });
+  row.box.addEventListener("pointerdown", () => { if (!row.on && !isFull()) switchRow(row, true); });
+  row.box.addEventListener("keydown", event => {
+    const step = { ArrowUp: 1, ArrowDown: -1 }[event.key];
+    if (step && row.on) { event.preventDefault(); setValue(row, row.value + step); }
+  });
+  guard(row.box, text => canBecomeStat(stat, text), () => {
+    const value = readStat(stat, row.box.value);
+    if (value !== null) row.value = value;
+    drawSlider(row);
+    recalculate();
+  });
+  row.box.addEventListener("blur", () => {       // tidy up a half-typed number
+    if (!row.on) return;
+    const typed = readNumber(row.box.value);
+    if (readStat(stat, row.box.value) === null && !Number.isNaN(typed)) row.value = typed < high ? low : high;
+    setValue(row, row.value);
+  });
+  return row;
+});
+
+const isFull = () => rows.filter(row => row.on).length >= MAX_STATS;
+
+function drawSlider(row) {
+  row.slider.value = row.value;
+  row.slider.style.setProperty("--fill", row.on ? `${(row.value - row.low) / (row.high - row.low) * 100}%` : "0%");
+}
+
+function setValue(row, value) {
+  row.value = Math.max(row.low, Math.min(row.high, value));
+  row.box.value = numberText(row.stat, row.value);
+  drawSlider(row);
+  recalculate();
+}
+
+function switchRow(row, on) {
+  row.on = row.tick.checked = on;
+  row.box.readOnly = !on;
+  row.box.tabIndex = row.slider.tabIndex = on ? 0 : -1;
+  row.box.value = on ? numberText(row.stat, row.value) : "";
+  row.element.classList.toggle("on", on);
+  const full = isFull();
+  for (const other of rows) {
+    const blocked = full && !other.on;
+    other.tick.disabled = other.slider.disabled = other.box.disabled = blocked;
+    other.element.classList.toggle("blocked", blocked);
+  }
+  drawSlider(row);
+  recalculate();
+}
+
+const tiles = PASSIVES.map(name => {
+  const tile = make("button", { className: "passive", type: "button" },
+    make("img", { src: `assets/${name.toLowerCase().replace(" ", "_")}.png`, alt: "" }), name);
+  tile.addEventListener("click", () => {
+    if (picked.includes(name)) picked = picked.filter(other => other !== name);
+    else if (picked.length < MAX_PASSIVES) picked.push(name);
+    drawPassives();
+    recalculate();
+  });
+  $("passives").append(tile);
+  return tile;
+});
+
+function drawPassives() {
+  tiles.forEach((tile, i) => {
+    const chosen = picked.includes(PASSIVES[i]);
+    tile.setAttribute("aria-pressed", chosen);
+    tile.disabled = !chosen && picked.length >= MAX_PASSIVES;
+  });
+}
+
+function setGifted(count) {
+  gifted = Math.max(MIN_GIFTED, Math.min(MAX_GIFTED, count));
+  $("gifted").textContent = gifted === MAX_GIFTED ? "50+" : gifted;
+  $("less").disabled = gifted === MIN_GIFTED;
+  $("more").disabled = gifted === MAX_GIFTED;
+  recalculate();
+}
+
+// ---------------------------------------------------------------- results
+
+function recalculate() {
+  const chosen = rows.filter(row => row.on), double = $("double").checked;
+  $("statCount").textContent = `${chosen.length} of ${MAX_STATS} picked`;
+  $("passiveCount").textContent = `${picked.length} of ${MAX_PASSIVES} picked`;
+  for (const row of chosen) row.box.classList.toggle("unfinished", readStat(row.stat, row.box.value) === null);
+
+  const unfinished = chosen.find(row => readStat(row.stat, row.box.value) === null);
+  if (unfinished) {
+    const { stat, low, high } = unfinished;
+    return showNothing("Keep typing...", `${stat} goes from ${valueText(stat, low)} to ${valueText(stat, high)}.`);
+  }
+  if (!chosen.length && !picked.length) {
+    return showNothing("Pick your stats", "Tick the stats on your SSA, set their values, then pick its passives. You can leave out any you don't care about.");
+  }
+
+  const parts = [];
+  if (chosen.length) parts.push([chosen.length === 1 ? "Rolling this stat" : `Rolling these ${chosen.length} stats`, chanceOfStats(chosen.length)]);
+  for (const { stat, value, high } of chosen) {
+    parts.push([`${stat} ${valueText(stat, value)}${value === high ? "" : " or more"}`, chanceAtLeast(stat, value, gifted)]);
+  }
+  if (picked.length) parts.push([picked.join(" + "), chanceOfPassives(picked.length, double)]);
+
+  perRoll = parts.reduce((total, part) => total * part[1], 1);
+  const cost = double ? COST_DOUBLE : COST_NORMAL;
+  $("headline").className = "";
+  $("headline").textContent = $("peek").textContent = oneIn(perRoll);
+  $("summary").textContent = `${percent(perRoll)} per roll for this SSA or better.\n` +
+    (picked.length === 1 && double ? `Counts any double with ${picked[0]}. For a single, use 10B.`
+      : `Average cost: ${big(cost / perRoll)} honey.`);
+  showParts(parts);
+  showPlanner();
+}
+
+function showNothing(title, text) {
+  perRoll = null;
+  $("headline").className = "empty";
+  $("headline").textContent = $("peek").textContent = title;
+  $("summary").textContent = text;
+  showParts([]);
+  showPlanner();
+}
+
+function showParts(parts) {
+  $("parts").replaceChildren(...parts.map(([name, chance]) => make("tr", {},
+    make("th", { scope: "row", textContent: name }), make("td", { textContent: percent(chance) }), make("td", { textContent: oneIn(chance) }))));
+}
+
+function answer(id, text, kind = "") {
+  $(id).textContent = text;
+  $(id).className = "answer " + kind;
+}
+
+function showPlanner() {
+  if (perRoll === null) {
+    answer("need", "Waiting for your stats", "empty");
+    answer("odds", "Waiting for your stats", "empty");
+    return;
+  }
+  const double = $("double").checked, cost = double ? COST_DOUBLE : COST_NORMAL;
+  const target = readNumber($("target").value) / 100, honey = readNumber($("honey").value);
+  if (target > 0) {
+    const rolls = rollsForChance(perRoll, target);
+    answer("need", `${plural(rolls)} = ${big(rolls * cost)} honey`);
+  } else answer("need", "Enter a chance from 0.01 to 99.99", "problem");
+
+  if (Number.isNaN(honey)) return answer("odds", "Enter how much honey you have", "problem");
+  const rolls = Math.floor(honey * 1e15 / cost + 1e-6);
+  if (rolls < 1) answer("odds", `Not enough for one ${double ? "500B" : "10B"} roll`, "problem");
+  else answer("odds", `${percent(chanceAfterRolls(perRoll, rolls))} chance (${plural(rolls)})`);
+}
+
+// ---------------------------------------------------------------- controls
+
+function plannerBox(id, pattern, lowest) {
+  const box = $(id);
+  let good = box.value;
+  guard(box, text => pattern.test(text), showPlanner);
+  box.addEventListener("blur", () => {
+    if (readNumber(box.value) >= lowest) good = box.value;
+    else box.value = good;
+    showPlanner();
+  });
+}
+
+function reset() {
+  for (const row of rows) { row.value = row.low; switchRow(row, false); }
+  picked = [];
+  drawPassives();
+  $("double").checked = true;
+  $("target").value = DEFAULT_TARGET;
+  $("honey").value = DEFAULT_HONEY;
+  setGifted(DEFAULT_GIFTED);
+}
+
+reset();
+plannerBox("target", /^\d{0,2}(\.\d{0,2})?$/, 0.01);
+plannerBox("honey", /^\d{0,7}(\.\d{0,5})?$/, 0);
+$("less").addEventListener("click", () => setGifted(gifted - 1));
+$("more").addEventListener("click", () => setGifted(gifted + 1));
+$("double").addEventListener("change", recalculate);
+$("normal").addEventListener("change", recalculate);
+$("reset").addEventListener("click", reset);
+for (const button of document.querySelectorAll(".quick button")) {
+  button.addEventListener("click", () => { $("target").value = button.textContent.replace("%", ""); showPlanner(); });
+}
+
+// On phones, a bar at the bottom shows the result until the result card is on screen.
+$("peek").addEventListener("click", () => $("result").scrollIntoView({ behavior: "smooth" }));
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver(([entry]) => { $("peek").hidden = entry.isIntersecting; }, { threshold: 0.3 }).observe($("result"));
+}
+</script>
+</body>
+</html>
